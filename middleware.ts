@@ -39,6 +39,9 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname === "/api/health";
 
   if (!user && !isPublic) {
+    // API calls get a clean 401 envelope from withAuth, never an HTML
+    // redirect — a fetch() that receives a login page is a debugging trap.
+    if (request.nextUrl.pathname.startsWith("/api/")) return response;
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/login";
     redirect.searchParams.set("next", request.nextUrl.pathname);
@@ -49,5 +52,8 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static assets and images.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest).*)"]
+  // manifest.json (the real filename — the old pattern excluded a file that
+  // doesn't exist, so signed-out PWA installs received a login page as their
+  // manifest) + robots.txt, both fetched credential-less by the browser.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.json|robots.txt).*)"]
 };

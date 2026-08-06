@@ -6,6 +6,7 @@
  * invitation in-app immediately (their Family screen and next sign-in).
  */
 import { withAuth } from "@/lib/api/guard";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { AppError } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PERMISSION_KEYS } from "@/lib/family/types";
@@ -23,6 +24,19 @@ export const POST = withAuth(async (req, { supabase, user }) => {
   if (!parsed.success) throw new AppError("validation_failed", "Check the email address and permissions.", 422, parsed.error.issues);
   const { email, permissions } = parsed.data;
   const ownerId = parsed.data.ownerId ?? user.id;
+
+  // Two layers against invite spam (each invite can trigger a real email):
+  // an in-memory burst brake, and a durable per-hour cap counted in the DB
+  // so it holds across serverless instances.
+  rateLimit(`invite:${user.id}`, 5, 60_000, "Inviting");
+  const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+  const { count } = await supabase
+    .from("care_circle_members")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", ownerId).gte("invited_at", hourAgo);
+  if ((count ?? 0) >= 10) {
+    throw new AppError("rate_limited", "That's a lot of invitations in one hour — take a breather and try again later.");
+  }
 
   // 1. State change + audit, atomically. The RPC enforces owner/admin.
   const { data: inviteId, error } = await supabase.rpc("family_invite", {

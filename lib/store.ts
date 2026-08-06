@@ -373,12 +373,21 @@ const SYNCED: Collection[] = ["readings", "doses", "meals", "weights", "bps", "w
  */
 export function mutate(fn: (db: DB) => void) {
   const db = load();
+  // Whole-state fingerprint BEFORE the mutation. If the mutation turns out
+  // to change nothing (deliver()'s dedupe guard, idempotent boots, repeat
+  // reminder passes), mutate() must be a TRUE no-op: no new object identity,
+  // no persist, no listener notify, no sync nudge. Without this, any effect
+  // that (a) depends on the db and (b) calls a guarded mutate becomes a
+  // notify→effect→mutate→notify livelock the moment something else notifies
+  // — which is exactly what froze production after the first sync completed.
+  const fingerprintBefore = JSON.stringify(db);
   // Snapshot synced rows before the mutation (id → serialised content).
   const before = new Map<string, string>();
   for (const c of SYNCED) for (const row of db[c] as { id: string }[]) {
     before.set(`${c}:${row.id}`, JSON.stringify(row));
   }
   fn(db);
+  if (JSON.stringify(db) === fingerprintBefore) return;   // nothing happened — say nothing
   // Diff after the mutation; enqueue inserts and updates (no hard deletes exist).
   const now = new Date().toISOString();
   for (const c of SYNCED) for (const row of db[c] as { id: string }[]) {

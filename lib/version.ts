@@ -2,7 +2,7 @@
  * Version management — one source of truth for the version string,
  * release notes, and the "what's new" sheet shown once per upgrade.
  */
-export const APP_VERSION = "3.0.1";
+export const APP_VERSION = "3.0.7";
 export const BUILD_DATE = "2026-08-05";
 
 /** Release notes, newest first — rendered by the What's New sheet and About. */

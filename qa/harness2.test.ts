@@ -32,8 +32,19 @@ check("gmi sane", gmi(7.0) > 5.5 && gmi(7.0) < 7.5, String(gmi(7.0)));
 const db = getDB();
 const oz = db.meds.find(m => m.name === "Ozempic")!;
 const ozStock = stockOf(oz, db)!;
-check("inventory: Ozempic 3 weeks in → 1 dose left", ozStock.current === 1, JSON.stringify(ozStock));
-check("inventory: Ozempic flagged low/urgent", ["low", "urgent"].includes(ozStock.status), ozStock.status);
+// PROPERTY tests, not wall-clock constants: the original checks asserted
+// "1 dose left / flagged low", which is only true after 9am local — before
+// then, "21 days ago at 09:00" is 20.8 elapsed days and 2-left is CORRECT.
+// A test must not encode the hour its author ran it at.
+const elapsedDays = (Date.now() - new Date(oz.inventory!.refilledAt).getTime()) / 86400000;
+const expectedUsed = Math.floor(elapsedDays / 7);
+check("inventory: weekly usage = floor(elapsed/7), stock consistent",
+  ozStock.current === Math.max(0, oz.inventory!.startQty - expectedUsed),
+  JSON.stringify({ elapsedDays: +elapsedDays.toFixed(2), expectedUsed, current: ozStock.current }));
+check("inventory: status consistent with daysLeft vs threshold",
+  ozStock.daysLeft === null
+    || (ozStock.status === "ok") === (ozStock.daysLeft > oz.inventory!.refillThresholdDays && ozStock.current > 0),
+  JSON.stringify({ daysLeft: ozStock.daysLeft, threshold: oz.inventory!.refillThresholdDays, status: ozStock.status }));
 const novo = db.meds.find(m => m.name === "NovoRapid")!;
 const novoStock = stockOf(novo, db)!;
 check("inventory: insulin usage from ACTUAL doses", !novoStock.usageIsEstimate && novoStock.perDay > 0, JSON.stringify({ perDay: novoStock.perDay }));

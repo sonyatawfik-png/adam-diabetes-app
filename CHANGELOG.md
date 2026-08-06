@@ -74,7 +74,31 @@ All notable changes to GlucoTrack Pro. Generated from `lib/version.ts` — the s
 ## 1.0.0 — Hello, GlucoTrack
 - Four daily checks, trackers, graphs and the Doctor Summary
 
-## 3.0.1 — Production audit (this release)
+## 3.0.7 — Production freeze fix (critical)
+- Fixed the main-thread livelock after the first successful sync: a no-op store write (e.g. an already-delivered reminder) still notified every subscriber, and a db-dependent effect answered each notify with another no-op write — notify→effect→write→notify, forever. mutate() is now a true no-op when nothing changed. Regression test added (qa/freeze-repro.test.ts).
+
+## 3.0.6 — Final production audit
+- Production error boundaries: crashes now show a calm recovery screen ("your data is safe") instead of a blank page; friendly 404; quiet loading state
+- Rate limiting: invitation emails capped durably (10/hour, database-counted) with burst brakes on the assistant and test-notification routes
+
+## 3.0.5 — Authentication audit
+- Sign out now clears this device's local data (privacy on shared devices; prevents one account's data merging into the next)
+- Fixed PWA install for signed-out users (middleware was gating manifest.json)
+- Magic links no longer create accounts for typo'd emails
+- Signed-out API calls get proper 401s instead of HTML redirects; login "next" hardened against open redirects; signed-in visitors to /login go straight into the app
+
+## 3.0.4 — Authentication experience
+- Forgot password: reset link from the sign-in screen, new /auth/reset page to choose a new password (expired links get a graceful path back)
+- Magic link visually separated behind an "or" divider — three distinct journeys: password sign-in / create account / passwordless
+
+## 3.0.3 — Authentication hotfix
+- Sign-in no longer auto-creates accounts on failure (Supabase returns the same error for wrong password and unknown email; the old flow misread it, told existing users "Account created", and burned email rate limits)
+- Sign-in and account creation are now separate, explicit choices; wrong credentials say "Incorrect email or password."; unconfirmed accounts get a friendly confirmation reminder; other errors show Supabase's real message
+
+## 3.0.2 — Database setup hotfix
+- setup/01 failed on clean projects (family policy referenced a table from setup/04) — fixed architecturally and verified by executing the full script chain against a real PostgreSQL 16 instance
+
+## 3.0.1 — Production audit
 - PWA manifest created and linked — the app is now actually installable (release-blocking fix)
 - Row Level Security materialised on all 23 core tables (release-blocking fix — see setup/10)
 - Migration 0010 function-name mismatch fixed (fresh deploys no longer fail)

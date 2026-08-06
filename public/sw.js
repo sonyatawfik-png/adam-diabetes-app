@@ -3,7 +3,7 @@
  * iOS (16.4+, installed to Home Screen) and Android both route through here,
  * so offline behaviour and banners are identical on both platforms.
  */
-const CACHE = "glucotrack-v3.0.1";
+const CACHE = "glucotrack-v3.0.7";
 
 /** Precache the shell so the app opens with no network at all. */
 self.addEventListener("install", (event) => {

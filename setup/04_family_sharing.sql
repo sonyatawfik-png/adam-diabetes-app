@@ -290,3 +290,13 @@ begin
           to_jsonb(new));
   return new;
 end $$;
+
+-- Circle members may read the owner's patients row (name + targets — the
+-- context their shared view needs). Lives here because this script owns
+-- care_circle_members; the security-hardening script applies the same
+-- policy conditionally for deployments that installed family sharing first.
+drop policy if exists share_select_patients on patients;
+create policy share_select_patients on patients for select using (
+  exists (select 1 from care_circle_members
+          where owner_id = patients.id and member_id = auth.uid() and status = 'active')
+);

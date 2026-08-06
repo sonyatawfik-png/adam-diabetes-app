@@ -136,6 +136,9 @@ Sign-in emails need to point at your new address.
 address plus `/auth/callback`:
 `https://glucotrack-abc123.vercel.app/auth/callback`
 
+Then click **Add URL** once more and also add (password resets land here):
+`https://glucotrack-abc123.vercel.app/auth/reset`
+
 **4.4** Click **Save**.
 
 ---

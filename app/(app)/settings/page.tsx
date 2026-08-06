@@ -23,10 +23,17 @@ export default function SettingsScreen() {
   /** Ask the browser + server to enable push reminders; toast the outcome. */
   async function onEnablePush() { toast(await enablePush()); }
 
-  /** End the Supabase session and return to the lock screen. */
+  /**
+   * End the session AND clear this device's local copy. Local-first means
+   * the health record lives in localStorage — leaving it behind on sign-out
+   * would expose it on shared devices and, worse, merge into whichever
+   * account signs in next. Everything synced is safe in the account and
+   * returns on next sign-in.
+   */
   async function onSignOut() {
     const sb = getSupabase();
     if (sb) await sb.auth.signOut();
+    localStorage.clear();
     router.push("/login"); router.refresh();
   }
 
@@ -97,7 +104,7 @@ export default function SettingsScreen() {
           <Row label="Download my data" hint="Everything, as one JSON file.">
             <a className="text-sm font-semibold text-accent" href="/api/export">Export</a>
           </Row>
-          <Row label="Sign out" hint="Local data stays on this device.">
+          <Row label="Sign out" hint="Ends the session and clears this device — everything synced is safe in your account.">
             <button className="text-sm font-semibold text-low" onClick={onSignOut}>Sign out</button>
           </Row>
         </Group>

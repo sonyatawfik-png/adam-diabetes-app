@@ -60,6 +60,46 @@ this file is the complete QA pass.
       coherently; Sheet returns focus on close; skip link works
 - [ ] Every interactive element reachable by keyboard with visible focus
 
+## Authentication regressions (v3.0.3)
+- [ ] Existing account + wrong password → "Incorrect email or password."
+      and NO confirmation email arrives (watch the inbox — this was the bug)
+- [ ] Unconfirmed account + correct password → friendly "confirm your email"
+- [ ] "Create an account" with an already-registered email → "That email
+      already has an account — sign in instead." (no phantom success)
+- [ ] Three failed sign-ins in a row → still no emails sent, no rate-limit
+
+## Freeze regression (v3.0.7)
+- [ ] `npx tsx qa/freeze-repro.test.ts` — 5/5
+- [ ] Signed-in deployment: leave the dashboard open for 5+ minutes after
+      the sync dot reaches "Synced" — stays responsive, CPU settles
+
+## Production hardening (v3.0.6)
+- [ ] Visit a nonsense URL → friendly 404 with a way home (not the browser default)
+- [ ] Send 6 invites inside a minute → the 6th is politely refused; an hour
+      later it works again
+- [ ] Free-text assistant 11 times in 5 minutes → the 11th asks you to wait
+
+## Auth audit regressions (v3.0.5)
+- [ ] Sign out → devtools → localStorage is EMPTY; sign back in → synced
+      data returns from the account
+- [ ] Sign out, then sign in as a SECOND account → none of the first
+      account's entries appear anywhere (the cross-account merge test)
+- [ ] Signed out, visit /manifest.json directly → JSON, not a login page;
+      "Add to Home Screen" offered while signed out
+- [ ] Magic link with an unregistered email → "No account with that email
+      yet" (and no account appears in Supabase → Auth → Users)
+- [ ] /login?next=//evil.com after sign-in → lands on "/", never leaves
+      the site
+- [ ] Visit /login while already signed in → straight into the app
+
+## Forgot password (v3.0.4)
+- [ ] "Forgot password?" with a registered email → link arrives → /auth/reset
+      → mismatched passwords rejected → matching pair saves → lands signed in
+- [ ] Same flow with an UNREGISTERED email → same neutral message, no error
+      revealing whether the account exists
+- [ ] Open the reset link a second time → graceful "expired" screen with a
+      way back, not a broken page
+
 ## Security spot-checks (configured deployment)
 - [ ] Signed-out /api/summary → 401 envelope
 - [ ] Family member without view_glucose hitting scope=glucose → 403

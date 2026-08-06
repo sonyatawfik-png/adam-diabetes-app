@@ -10,6 +10,7 @@
  *    fact and replaced with the care-team hand-off — belt and braces.
  */
 import { withAuth } from "@/lib/api/guard";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { AppError } from "@/lib/errors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -39,7 +40,8 @@ function fence(text: string): string {
     : text;
 }
 
-export const POST = withAuth(async (req) => {
+export const POST = withAuth(async (req, { user }) => {
+  rateLimit(`assistant:${user.id}`, 10, 5 * 60_000, "The assistant");
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new AppError("not_found", "Free-text assistant isn't enabled on this deployment.", 501);
   const parsed = schema.safeParse(await req.json().catch(() => null));

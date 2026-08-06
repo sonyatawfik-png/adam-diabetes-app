@@ -4,11 +4,13 @@
  * work?" is answered by the same machinery real reminders use, not a mock.
  */
 import { withAuth } from "@/lib/api/guard";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pushToUser } from "@/lib/server/push";
 import { NextResponse } from "next/server";
 
 export const POST = withAuth(async (_req, { user }) => {
+  rateLimit(`notify-test:${user.id}`, 5, 5 * 60_000, "The test button");
   const admin = createAdminClient();
   const { data } = await admin.from("notification_history").insert({
     user_id: user.id, kind: "check_in", title: "Test notification 👋",

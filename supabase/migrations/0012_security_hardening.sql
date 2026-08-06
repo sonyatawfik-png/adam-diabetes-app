@@ -57,13 +57,22 @@ revoke all on patients from anon;
 drop trigger if exists trg_touch on patients;
 create trigger trg_touch before update on patients for each row execute function set_updated_at();
 -- Family: anyone actively in the circle may read the owner's patients row
--- (display name + targets give their shared view its context). Their own
--- ccm row is visible to them under ccm_select, so the EXISTS works cleanly.
-drop policy if exists share_select_patients on patients;
-create policy share_select_patients on patients for select using (
-  exists (select 1 from care_circle_members
-          where owner_id = patients.id and member_id = auth.uid() and status = 'active')
-);
+-- (display name + targets give their shared view its context).
+-- CONDITIONAL: care_circle_members arrives with the family-sharing script,
+-- which may run after this one (fresh installs) or never (family not used).
+-- The family script also carries this policy, so whichever order the two
+-- run in, the policy exists exactly when it can.
+do $$
+begin
+  if to_regclass('public.care_circle_members') is not null then
+    execute $pol$
+      drop policy if exists share_select_patients on patients;
+      create policy share_select_patients on patients for select using (
+        exists (select 1 from care_circle_members
+                where owner_id = patients.id and member_id = auth.uid() and status = 'active'))
+    $pol$;
+  end if;
+end $$;
 
 -- audit_logs: readable by the owner; written only by the definer trigger.
 alter table audit_logs enable row level security;

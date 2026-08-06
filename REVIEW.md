@@ -29,6 +29,20 @@ consistency, manifest validity, icons, dark/light/print themes, and 33
 harness checks including the safety guarantee that no sentence the
 assistant can produce contains dose advice.
 
+**Post-release hotfix (3.0.2)**: setup/01 embedded the hardening migration,
+whose patients share policy referenced care_circle_members — a table that
+only exists after setup/04 — so script 1 failed on a clean project (reported
+by the deployer; reproduced). Architectural fix: the policy's canonical home
+moved into the family-sharing script (table guaranteed), and the hardening
+script applies it conditionally via to_regclass, covering every ordering:
+fresh 01→04, migrations 0001→0012, and 01→10 with family never installed.
+Verification became EXECUTABLE: PostgreSQL 16 in-container with a Supabase
+surface stub (auth schema, auth.uid/jwt, storage incl. foldername, three
+roles); the full chain 01→04…09→10 plus the Adam seed with a real
+auth.users row runs top-to-bottom with zero errors; re-running 01 produces
+only already-exists duplicates (77/77 — the beginner banner's claim now
+holds by measurement); RLS confirmed enabled on all 37 tables by pg_class.
+
 **Verdict: production ready.** Build 61 routes / strict TS / zero lint;
 harnesses 33/33; database model now matches its documentation.
 
